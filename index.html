@@ -75,6 +75,13 @@ label.lbl{display:block;font-size:.75rem;font-weight:600;margin:.8rem 0 .3rem;co
 .ok path{stroke-dasharray:20;stroke-dashoffset:20}
 .copied .ok path{animation:draw .35s .05s forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
+.mini{font-family:'JetBrains Mono',monospace;font-size:.65rem;padding:.1rem .45rem;border-radius:999px;border:1px solid var(--bd);color:var(--mut);white-space:nowrap;flex:none}
+.nav-item.active .mini{border-color:color-mix(in srgb,var(--ac) 50%,transparent);color:var(--ac)}
+.jump{display:flex;flex-wrap:wrap;gap:.5rem}
+.jbtn{font-family:'JetBrains Mono',monospace;font-size:.75rem;padding:.32rem .85rem;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--mut);cursor:pointer;transition:background .2s,color .2s,border-color .2s,transform .12s}
+.jbtn:hover{border-color:var(--ac);color:var(--tx)}.jbtn:active{transform:scale(.95)}
+.jbtn.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.subsec{border-top:1px solid var(--bd);padding-top:2rem;margin-top:2.5rem}
 /* motion */
 .reveal{opacity:0;transform:translateY(10px);animation:rise .45s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--i,0)*55ms)}
 @keyframes rise{to{opacity:1;transform:none}}
@@ -140,7 +147,7 @@ const TRACKS={
   matlab:{i:2,name:'MATLAB',subtitle:'Engineering Mathematics • MATLAB',list:'Programs',tag:'MAT',file:'matlab_prog',ext:'m',lang:'matlab',noteLabel:'Toolbox / Command Note',notePh:'Requires Symbolic Math Toolbox',noteSplit:/\r?\n/,codeLabel:'MATLAB code',outLabel:'Command Window'}
 };
 let saved='skill_lab';try{const t=localStorage.getItem('vault-track');if(TRACKS[t])saved=t}catch(e){}
-const state={subject:saved,problems:[],solved:new Set(),sel:{skill_lab:null,python:null,matlab:null},solutions:[],session:null,query:'',loadError:null,loaded:false};
+const state={subject:saved,problems:[],solved:new Set(),sel:{skill_lab:null,python:null,matlab:null},solutions:[],session:null,query:'',loadError:null,loaded:false,subFilter:'all'};
 const T=()=>TRACKS[state.subject];
 const isAdmin=()=>!!state.session;
 const pad=n=>String(n).padStart(2,'0');
@@ -150,6 +157,8 @@ const key=(s,id)=>s+'|'+id;
 const safeUrl=u=>/^https?:\/\//i.test(String(u||'').trim())?String(u).trim():'';
 const current=()=>state.problems.find(p=>p.subject===state.subject&&p.id===state.sel[state.subject]);
 const trackProblems=()=>state.problems.filter(p=>p.subject===state.subject);
+function subs(p){let a=p&&p.sub_programs;if(typeof a==='string'){try{a=JSON.parse(a)}catch(e){a=[]}}
+  return Array.isArray(a)?a.map(x=>({code:String((x&&x.code)??'').trim(),title:(x&&x.title)||'',statement:(x&&x.statement)||'',expected_outcome:(x&&x.expected_outcome)||''})).filter(x=>x.code):[]}
 const ICON={cp:'<svg class="cp" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><svg class="ok" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 dl:'<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>'};
 
@@ -208,7 +217,7 @@ async function loadSolutions(){
 /* sidebar */
 function filtered(){const q=state.query.trim().toLowerCase();const list=trackProblems();if(!q)return list;
   const n=q.replace(/^(exp|prog|mat)\s*0*/,'');
-  return list.filter(p=>String(p.title||'').toLowerCase().includes(q)||(n&&String(p.id).includes(n))||String(p.concepts||'').toLowerCase().includes(q))}
+  return list.filter(p=>String(p.title||'').toLowerCase().includes(q)||(n&&String(p.id).includes(n))||String(p.concepts||'').toLowerCase().includes(q)||subs(p).some(x=>x.code.includes(q)||x.title.toLowerCase().includes(q)))}
 function renderNav(){
   const nav=$('#navList'),t=T();
   $('#listTitle').textContent=t.list;$('#subtitle').textContent=t.subtitle;$('#subtitle2').textContent=t.subtitle;
@@ -219,35 +228,53 @@ function renderNav(){
   if(!list.length){nav.innerHTML=`<p class="p-4 text-sm mut">${state.query?'Nothing matches your search.':'No entries in this track yet.'}</p>`;return}
   const sel=state.sel[state.subject];
   nav.innerHTML=list.map((p,i)=>`<button class="nav-item reveal ${p.id===sel?'active':''}" style="--i:${Math.min(i,12)}" data-act="select" data-id="${p.id}" ${p.id===sel?'aria-current="true"':''}>
-  <span class="mono text-xs w-6 flex-none">${pad(p.id)}</span><span class="flex-1 truncate">${esc(p.title)}</span>
+  <span class="mono text-xs w-6 flex-none">${pad(p.id)}</span><span class="flex-1 truncate">${esc(p.title)}</span>${subs(p).length?`<span class="mini">${subs(p).length} ${subs(p).length===1?'program':'programs'}</span>`:''}
   <span class="dot ${state.solved.has(key(p.subject,p.id))?'on':''}" title="${state.solved.has(key(p.subject,p.id))?'Has solutions':'No solutions yet'}"></span></button>`).join('');
 }
 
 /* main */
+const outcomeBox=(txt,i)=>`<section class="mt-5 p-6 rounded-[10px] reveal" style="--i:${i};border:1px solid color-mix(in srgb,var(--ac) 45%,transparent);background:var(--acsoft);box-shadow:inset 3px 0 0 var(--ac)"><h3 class="disp font-semibold mb-1" style="color:var(--ac)">Expected outcome</h3><p class="whitespace-pre-line text-sm leading-relaxed" style="max-width:75ch">${esc(txt)||'Not specified.'}</p></section>`;
+const conceptsBox=(p,i)=>tags(p.concepts).length?`<section class="mt-5 reveal" style="--i:${i}"><h2 class="disp font-semibold text-sm mb-2">Concepts</h2><div class="flex flex-wrap gap-2">${tags(p.concepts).map(c=>`<span class="pill">${esc(c)}</span>`).join('')}</div></section>`:'';
+const emptyBox=()=>`<div class="card p-8 text-center reveal"><p class="font-semibold">No verified solution yet</p><p class="mut text-sm mt-1">${isAdmin()?'Add the first solution for this entry.':'Solutions appear here once the instructor verifies them.'}</p></div>`;
+const errBox=err=>`<div class="card p-6"><p style="color:#EF4444" class="text-sm">Could not load solutions: ${esc(errMsg(err))}</p><button class="btn mt-3" data-act="reload-sol">Retry</button></div>`;
 async function showSelected(scroll=true){
   const stage=$('#stage'),p=current(),sub=state.subject,t=T();
   if(state.loadError||!state.loaded){stage.innerHTML='';return}
   if(!p){stage.innerHTML=`<div class="card p-10 text-center reveal"><p class="disp text-lg font-semibold">Nothing here yet</p><p class="mut text-sm mt-1">${isAdmin()?'Use “+ Add Program / Title” in the sidebar to create the first entry.':'Check back soon. New programs are added through the term.'}</p></div>`;return}
-  stage.innerHTML=`<div class="reveal" style="--i:0"><div class="flex items-center gap-3 flex-wrap"><span class="num text-sm">${t.tag} ${pad(p.id)}</span><h1 class="disp text-2xl sm:text-3xl font-bold">${esc(p.title)}</h1></div></div>
-  <section class="card p-6 mt-6 reveal" style="--i:1"><h2 class="disp font-semibold mb-2">Problem statement</h2><p class="whitespace-pre-line text-sm leading-relaxed mut" style="max-width:75ch">${esc(p.description)||'No description provided.'}</p></section>
-  <section class="mt-5 p-6 rounded-[10px] reveal" style="--i:2;border:1px solid color-mix(in srgb,var(--ac) 45%,transparent);background:var(--acsoft);box-shadow:inset 3px 0 0 var(--ac)"><h2 class="disp font-semibold mb-1" style="color:var(--ac)">Expected outcome</h2><p class="whitespace-pre-line text-sm leading-relaxed" style="max-width:75ch">${esc(p.expected_outcome)||'Not specified.'}</p></section>
-  ${tags(p.concepts).length?`<section class="mt-5 reveal" style="--i:3"><h2 class="disp font-semibold text-sm mb-2">Concepts</h2><div class="flex flex-wrap gap-2">${tags(p.concepts).map(c=>`<span class="pill">${esc(c)}</span>`).join('')}</div></section>`:''}
-  <div class="flex items-center justify-between mt-10 mb-4 reveal" style="--i:4"><h2 class="disp text-xl font-semibold">Solutions</h2><div id="solAdd"></div></div>
-  <div id="solFeed" class="space-y-5"><p class="mut text-sm">Loading solutions…</p></div>`;
+  const sp=subs(p);
+  const head=`<div class="reveal" style="--i:0"><div class="flex items-center gap-3 flex-wrap"><span class="num text-sm">${t.tag} ${pad(p.id)}</span><h1 class="disp text-2xl sm:text-3xl font-bold">${esc(p.title)}</h1></div></div>`;
+  if(!sp.length){
+    stage.innerHTML=head+`<section class="card p-6 mt-6 reveal" style="--i:1"><h2 class="disp font-semibold mb-2">Problem statement</h2><p class="whitespace-pre-line text-sm leading-relaxed mut" style="max-width:75ch">${esc(p.description)||'No description provided.'}</p></section>`
+    +outcomeBox(p.expected_outcome,2)+conceptsBox(p,3)
+    +`<div class="flex items-center justify-between mt-10 mb-4 reveal" style="--i:4"><h2 class="disp text-xl font-semibold">Solutions</h2><div id="solAdd"></div></div><div id="solFeed" class="space-y-5"><p class="mut text-sm">Loading solutions…</p></div>`;
+  }else{
+    const jump=`<div class="jump mt-6 reveal" style="--i:2" role="group" aria-label="Jump to program"><button class="jbtn on" data-act="subfilter" data-code="all">All</button>${sp.map(s=>`<button class="jbtn" data-act="subfilter" data-code="${esc(s.code)}">Program ${esc(s.code)}</button>`).join('')}</div>`;
+    const secs=sp.map((s,i)=>`<section class="subsec reveal" style="--i:${i+3}" data-sec="${esc(s.code)}">
+    <div class="flex items-center gap-3 flex-wrap"><span class="num text-sm">Program ${esc(s.code)}</span>${s.title?`<h2 class="disp text-xl sm:text-2xl font-semibold">${esc(s.title)}</h2>`:''}</div>
+    <div class="card p-6 mt-5"><h3 class="disp font-semibold mb-2">Problem statement</h3><p class="whitespace-pre-line text-sm leading-relaxed mut" style="max-width:75ch">${esc(s.statement)||'No statement provided.'}</p></div>
+    ${outcomeBox(s.expected_outcome,0)}
+    <div class="flex items-center justify-between gap-3 mt-8 mb-4"><h3 class="disp text-lg font-semibold">Solutions</h3><div data-add="${esc(s.code)}"></div></div>
+    <div data-feed="${esc(s.code)}" class="space-y-5"><p class="mut text-sm">Loading solutions…</p></div></section>`).join('');
+    stage.innerHTML=head+(p.description?`<p class="whitespace-pre-line text-sm leading-relaxed mut mt-4 reveal" style="--i:1;max-width:75ch">${esc(p.description)}</p>`:'')+conceptsBox(p,1)+jump+secs
+    +`<section id="otherSec" class="subsec" hidden><h2 class="disp text-xl font-semibold mb-4">Other solutions</h2><div data-feed="__other" class="space-y-5"></div></section>`;
+    applySubFilter(false);
+  }
   if(scroll)window.scrollTo({top:0,behavior:'smooth'});
   const err=await loadSolutions();if(state.subject!==sub||state.sel[sub]!==p.id)return;renderSolutions(err);renderNav();
 }
-function renderSolutions(err){
-  const p=current();if(!p||!$('#solFeed'))return;const t=T();
-  $('#solAdd').innerHTML=isAdmin()?'<button class="btn btn-primary" data-act="add-sol">+ Add Solution</button>':'';
-  const feed=$('#solFeed');
-  if(err){feed.innerHTML=`<div class="card p-6"><p style="color:#EF4444" class="text-sm">Could not load solutions: ${esc(errMsg(err))}</p><button class="btn mt-3" data-act="reload-sol">Retry</button></div>`;return}
-  if(!state.solutions.length){feed.innerHTML=`<div class="card p-10 text-center reveal"><p class="font-semibold">No verified solutions yet</p><p class="mut text-sm mt-1">${isAdmin()?'Add the first solution for this entry.':'Solutions appear here once the instructor verifies them.'}</p></div>`;return}
-  feed.innerHTML=state.solutions.map((s,i)=>{
-    const notes=String(s.pin_notes||'').split(t.noteSplit).map(x=>x.trim()).filter(Boolean);
-    const img=safeUrl(s.output_image_url),txt=String(s.output_text||'').trim(),hasOut=!!(txt||img);
-    return `<article class="card p-5 sm:p-6 reveal" style="--i:${i}" data-sid="${esc(s.id)}">
-  <div class="flex flex-wrap items-start justify-between gap-4"><div class="min-w-0"><h3 class="disp font-semibold text-lg">${esc(s.title)||'Untitled solution'}</h3>
+function applySubFilter(animate=true){
+  const f=state.subFilter;
+  document.querySelectorAll('.jbtn').forEach(b=>{const on=b.dataset.code===f;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  document.querySelectorAll('[data-sec]').forEach(sec=>{const show=f==='all'||sec.dataset.sec===f;sec.hidden=!show;
+    if(show&&animate){sec.classList.remove('reveal');void sec.offsetWidth;sec.classList.add('reveal')}});
+  const o=$('#otherSec');if(o)o.hidden=!(o.dataset.has==='1'&&f==='all');
+}
+function solCard(s,i){
+  const t=T();
+  const notes=String(s.pin_notes||'').split(t.noteSplit).map(x=>x.trim()).filter(Boolean);
+  const img=safeUrl(s.output_image_url),txt=String(s.output_text||'').trim(),hasOut=!!(txt||img);
+  return `<article class="card p-5 sm:p-6 reveal" style="--i:${i}" data-sid="${esc(s.id)}">
+  <div class="flex flex-wrap items-start justify-between gap-4"><div class="min-w-0"><h4 class="disp font-semibold text-lg">${esc(s.title)||'Untitled solution'}</h4>
   ${notes.length?`<div class="mt-3"><div class="text-xs mut mb-1.5">${esc(t.noteLabel)}</div><div class="flex flex-wrap gap-1.5">${notes.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</div></div>`:''}</div>
   <div class="flex flex-wrap items-center gap-2">
   ${hasOut?`<div class="tabs" role="tablist"><button class="tab on" role="tab" aria-selected="true" data-act="tab" data-tab="code">Code</button><button class="tab" role="tab" aria-selected="false" data-act="tab" data-tab="out">Output<span class="tdot" aria-hidden="true"></span></button></div>`:''}
@@ -257,8 +284,29 @@ function renderSolutions(err){
   ${hasOut?`<div class="mt-4 space-y-4" data-panel="out" hidden>
   ${txt?`<div class="term"><div class="term-bar"><i></i><i></i><i></i><span class="ml-2">${esc(t.outLabel)}</span></div><pre>${esc(s.output_text)}</pre></div>`:''}
   ${img?`<img class="shot" loading="lazy" alt="Plot output for ${esc(s.title)}" src="${esc(img)}" data-act="zoom" onerror="this.replaceWith(Object.assign(document.createElement('p'),{textContent:'Image could not be loaded.',className:'text-sm mut'}))">`:''}</div>`:''}
-  </article>`}).join('');
-  feed.querySelectorAll('pre code').forEach(el=>{el.removeAttribute('data-highlighted');try{hljs.highlightElement(el)}catch(e){}});
+  </article>`;
+}
+const highlight=root=>root.querySelectorAll('pre code').forEach(el=>{el.removeAttribute('data-highlighted');try{hljs.highlightElement(el)}catch(e){}});
+function renderSolutions(err){
+  const p=current();if(!p)return;const sp=subs(p);
+  if(!sp.length){
+    const feed=$('#solFeed');if(!feed)return;
+    $('#solAdd').innerHTML=isAdmin()?'<button class="btn btn-primary" data-act="add-sol">+ Add Solution</button>':'';
+    feed.innerHTML=err?errBox(err):state.solutions.length?state.solutions.map(solCard).join(''):emptyBox();highlight(feed);return;
+  }
+  const codes=new Set(sp.map(s=>s.code)),lab=s=>String(s.sub_label||'').trim();
+  document.querySelectorAll('[data-add]').forEach(el=>{const c=el.dataset.add;
+    el.innerHTML=isAdmin()?`<button class="btn btn-primary" data-act="add-sol" data-sub="${esc(c)}">+ Add Solution for ${esc(c)}</button>`:''});
+  const other=state.solutions.filter(s=>!codes.has(lab(s)));
+  const o=$('#otherSec');if(o)o.dataset.has=other.length&&!err?'1':'0';
+  document.querySelectorAll('[data-feed]').forEach(el=>{
+    const c=el.dataset.feed;
+    if(c==='__other'){el.innerHTML=err?'':other.map(solCard).join('');highlight(el);return}
+    if(err){el.innerHTML=errBox(err);return}
+    const list=state.solutions.filter(s=>lab(s)===c);
+    el.innerHTML=list.length?list.map(solCard).join(''):emptyBox();highlight(el);
+  });
+  applySubFilter(false);
 }
 function switchTab(btn){
   const card=btn.closest('article'),which=btn.dataset.tab;
@@ -277,14 +325,19 @@ async function copyCode(btn,s){
   catch(e){toast('Copy failed. Select the code and copy manually.','err')}
 }
 function downloadCode(s){
-  const p=current(),idx=state.solutions.indexOf(s),t=T();
-  const name=`${t.file}_${pad(p.id)}${idx>0?'_v'+(idx+1):''}.${t.ext}`;
+  const p=current(),t=T(),lab=String(s.sub_label||'').trim();
+  const same=state.solutions.filter(x=>String(x.sub_label||'').trim()===lab),idx=same.indexOf(s);
+  const base=lab?`${t.file}_${lab.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'')}`:`${t.file}_${pad(p.id)}`;
+  const name=`${base}${idx>0?'_v'+(idx+1):''}.${t.ext}`;
   const url=URL.createObjectURL(new Blob([s.code||''],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),500);toast('Downloaded '+name);
 }
-function solutionModal(existing){
-  const t=T();const curImg=safeUrl(existing?.output_image_url);
+function solutionModal(existing,subPre){
+  const t=T(),p=current(),sp=subs(p),codes=sp.map(s=>s.code);
+  const showSub=t.i===2||sp.length>0||!!existing?.sub_label;
+  const curImg=safeUrl(existing?.output_image_url);
   openModal({title:(existing?'Edit solution':'Add solution')+' · '+t.name,submitLabel:existing?'Save changes':'Add solution',
-    body:field('title','Title',existing?.title,{ph:'e.g. Version using a while loop'})
+    body:(showSub?field('sub_label','Sub-Program Code',existing?existing.sub_label:(subPre||''),{ph:codes.length?codes.join(', '):'e.g. 1.1',mono:true})+(codes.length?`<p class="text-xs mut mt-1">Available: ${codes.map(esc).join(', ')}</p>`:''):'')
+      +field('title','Title',existing?.title,{ph:'e.g. Version using a while loop'})
       +field('pin_notes',t.noteLabel+' (optional)',existing?.pin_notes,{ph:t.notePh,mono:true,area:true,rows:2})
       +field('code',t.codeLabel,existing?.code,{area:true,rows:11,mono:true})
       +field('output_text',(t.i===2?'Command Window':'Console')+' output (optional)',existing?.output_text,{area:true,rows:5,mono:true,ph:'Paste what the program prints'})
@@ -294,6 +347,9 @@ function solutionModal(existing){
     onSubmit:async fd=>{
       const title=fd.get('title').trim(),code=fd.get('code');
       if(!title||!code.trim())throw new Error('Title and code are required.');
+      let label=null;
+      if(showSub){label=(fd.get('sub_label')||'').trim()||null;
+        if(label&&codes.length&&!codes.includes(label))throw new Error('Unknown sub-program code. Use one of: '+codes.join(', '));}
       const pid=state.sel[state.subject];let url=(fd.get('image_url')||'').trim();
       const file=fd.get('image');
       if(file&&file.size){
@@ -307,21 +363,29 @@ function solutionModal(existing){
       }
       if(url&&!safeUrl(url))throw new Error('Image URL must start with http:// or https://');
       const row={title,pin_notes:fd.get('pin_notes').trim(),code,output_text:fd.get('output_text').trim()||null,output_image_url:url||null,updated_at:new Date().toISOString()};
+      if(showSub)row.sub_label=label;
       const q=existing?sb.from('solutions').update(row).eq('id',existing.id):sb.from('solutions').insert({...row,subject:state.subject,problem_id:pid});
       const {error}=await q;if(error)throw error;
       toast(existing?'Solution updated':'Solution saved');const err=await loadSolutions();renderSolutions(err);renderNav();}});
 }
+const subRow=code=>`<div class="subrow card p-3 mt-3" style="background:var(--bg)"><div class="flex gap-2"><input name="sp_code" class="input mono" style="max-width:6rem" placeholder="1.1" value="${esc(code)}" aria-label="Sub-program code"><input name="sp_title" class="input" placeholder="Sub-program title" aria-label="Sub-program title"><button type="button" class="btn btn-danger" data-act="del-subrow" aria-label="Remove sub-program">✕</button></div><textarea name="sp_statement" rows="2" class="input mt-2" placeholder="Problem statement"></textarea><textarea name="sp_outcome" rows="2" class="input mt-2" placeholder="Expected outcome"></textarea></div>`;
 function problemModal(){
   const sub=state.subject,t=T();
   const next=trackProblems().reduce((m,p)=>Math.max(m,p.id),0)+1;
   openModal({title:'Add program · '+t.name,submitLabel:'Add program',
-    body:field('id','Number',next,{type:'number',mono:true})+field('title','Title','',{ph:'e.g. Plot sine and cosine on one graph'})+field('description','Problem statement','',{area:true,rows:4})+field('expected_outcome','Expected outcome','',{area:true,rows:3})+field('concepts','Concepts (comma separated)','',{ph:'Loops, Functions, Plotting'}),
+    body:field('id','Number',next,{type:'number',mono:true})+field('title','Title','',{ph:'e.g. Plot sine and cosine on one graph'})+field('description','Problem statement','',{area:true,rows:3})+field('expected_outcome','Expected outcome','',{area:true,rows:3})+field('concepts','Concepts (comma separated)','',{ph:'Loops, Functions, Plotting'})
+    +(t.i===2?`<label class="lbl">Sub-programs (optional)</label><p class="text-xs mut">Use these when a title holds several programs, such as 1.1 and 1.2.</p><div data-rows></div><button type="button" class="btn mt-3" data-act="add-subrow">+ Add sub-program</button>`:''),
     onSubmit:async fd=>{
       const id=parseInt(fd.get('id'),10),title=fd.get('title').trim();
       if(!Number.isInteger(id)||id<1)throw new Error('Enter a valid number.');if(!title)throw new Error('Title is required.');
       if(state.problems.some(p=>p.subject===sub&&p.id===id))throw new Error(`${t.name} already has number ${id}.`);
-      const {error}=await sb.from('problems').insert({subject:sub,id,title,description:fd.get('description').trim(),expected_outcome:fd.get('expected_outcome').trim(),concepts:fd.get('concepts').trim()});
-      if(error)throw error;toast('Program added');state.sel[sub]=id;await loadProblems();}});
+      const codes=fd.getAll('sp_code'),ti=fd.getAll('sp_title'),st=fd.getAll('sp_statement'),oc=fd.getAll('sp_outcome'),arr=[];
+      codes.forEach((c,i)=>{const code=c.trim(),row={code,title:(ti[i]||'').trim(),statement:(st[i]||'').trim(),expected_outcome:(oc[i]||'').trim()};
+        if(!code&&!row.title&&!row.statement&&!row.expected_outcome)return;
+        if(!code)throw new Error('Every sub-program needs a code such as 1.1.');
+        if(arr.some(a=>a.code===code))throw new Error('Duplicate sub-program code '+code+'.');arr.push(row)});
+      const {error}=await sb.from('problems').insert({subject:sub,id,title,description:fd.get('description').trim(),expected_outcome:fd.get('expected_outcome').trim(),concepts:fd.get('concepts').trim(),sub_programs:arr});
+      if(error)throw error;toast('Program added');state.sel[sub]=id;state.subFilter='all';await loadProblems();}});
 }
 function deleteModal(s){
   openModal({title:'Delete solution?',submitLabel:'Delete',danger:true,body:`<p class="text-sm mut mt-2">“${esc(s.title)}” will be permanently removed. This cannot be undone.</p>`,
@@ -337,7 +401,7 @@ function loginModal(){
 /* track switch */
 function setTrack(sub,first){
   if(!TRACKS[sub]||(sub===state.subject&&!first))return;
-  state.subject=sub;state.query='';$('#search').value='';try{localStorage.setItem('vault-track',sub)}catch(e){}
+  state.subject=sub;state.query='';state.subFilter='all';$('#search').value='';try{localStorage.setItem('vault-track',sub)}catch(e){}
   $('#track').dataset.i=TRACKS[sub].i;
   document.querySelectorAll('#track button').forEach(b=>{const on=b.dataset.track===sub;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   state.solutions=[];renderNav();if(!first)showSelected();
@@ -347,16 +411,19 @@ function setTrack(sub,first){
 document.addEventListener('click',async e=>{
   const tr=e.target.closest('[data-track]');if(tr)return setTrack(tr.dataset.track);
   const t=e.target.closest('[data-act]');if(!t)return;const act=t.dataset.act,card=t.closest('[data-sid]'),s=card?solById(card.dataset.sid):null;
-  if(act==='select'){state.sel[state.subject]=Number(t.dataset.id);closeDrawer();renderNav();showSelected()}
+  if(act==='select'){state.sel[state.subject]=Number(t.dataset.id);state.subFilter='all';closeDrawer();renderNav();showSelected()}
   else if(act==='retry')loadProblems();
   else if(act==='reload-sol')showSelected(false);
   else if(act==='tab')switchTab(t);
+  else if(act==='subfilter'){state.subFilter=t.dataset.code;applySubFilter(true)}
   else if(act==='zoom')openLightbox(t.src);
   else if(act==='copy'&&s)copyCode(t,s);
   else if(act==='download'&&s)downloadCode(s);
   else if(!isAdmin())return;
   else if(act==='clear-img'){const f=t.closest('form');f.elements.image_url.value='';f.elements.image.value=''}
-  else if(act==='add-sol'&&current())solutionModal();
+  else if(act==='add-sol'&&current())solutionModal(null,t.dataset.sub||'');
+  else if(act==='add-subrow'){const f=t.closest('form'),box=f.querySelector('[data-rows]');box.insertAdjacentHTML('beforeend',subRow((f.elements.id.value||'')+'.'+(box.children.length+1)))}
+  else if(act==='del-subrow')t.closest('.subrow').remove();
   else if(act==='edit-sol'&&s)solutionModal(s);
   else if(act==='del-sol'&&s)deleteModal(s);
   else if(act==='add-prob'){closeDrawer();problemModal()}
