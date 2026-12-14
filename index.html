@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lab Code Vault</title>
 <script>try{if(localStorage.getItem('vault-theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -87,13 +87,30 @@ label.lbl{display:block;font-size:.75rem;font-weight:600;margin:.8rem 0 .3rem;co
 @keyframes rise{to{opacity:1;transform:none}}
 .glow{animation:pulse 2.4s ease-in-out infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ac) 50%,transparent)}50%{box-shadow:0 0 12px 2px color-mix(in srgb,var(--ac) 45%,transparent)}}
+/* compiler dock */
+#dock{position:fixed;right:1rem;bottom:1rem;z-index:30;max-width:min(94vw,680px)}
+.dock-in{display:flex;align-items:center;gap:.6rem;padding:.4rem .5rem .4rem .95rem;border-radius:999px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(12px);border:1px solid var(--bd);box-shadow:0 10px 30px -8px rgba(0,0,0,.45)}
+.dock-title{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--mut);white-space:nowrap;flex:none}
+.dock-chips{display:flex;gap:.35rem;overflow-x:auto;scrollbar-width:none;min-width:0}
+.dock-chips::-webkit-scrollbar{display:none}
+.dchip{display:inline-flex;align-items:center;gap:.4rem;flex:none;padding:.34rem .8rem;border-radius:999px;font-size:.76rem;font-weight:500;border:1px solid var(--bd);background:var(--bg);color:var(--tx);cursor:pointer;white-space:nowrap;text-decoration:none;transition:transform .12s,border-color .2s,box-shadow .2s}
+.dchip:hover{border-color:var(--ac2);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac2) 14%,transparent)}
+.dchip:active{transform:scale(.95)}
+.dchip.primary{border-color:transparent;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
+.dchip.primary:hover{box-shadow:0 0 14px -2px var(--ac2)}
+.dbadge{font-family:'JetBrains Mono',monospace;font-size:.62rem;padding:.04rem .38rem;border-radius:999px;background:rgba(255,255,255,.24)}
+.dchip.gear{color:var(--ac2);border-style:dashed}
+.btn-run{border-color:color-mix(in srgb,var(--ac2) 55%,transparent);color:var(--ac2);background:color-mix(in srgb,var(--ac2) 8%,var(--card))}
+.btn-run:hover{border-color:var(--ac2);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac2) 16%,transparent)}
+.run-t{max-width:15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:639px){#dock{left:0;right:0;bottom:0;max-width:none}.dock-in{border-radius:0;border-width:1px 0 0;padding:.5rem .75rem calc(.5rem + env(safe-area-inset-bottom,0px))}.dock-title{display:none}.run-t{max-width:9rem}}
 /* modal + toast */
 .modal-wrap{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(0,0,0,.55);backdrop-filter:blur(0);opacity:0;transition:opacity .2s,backdrop-filter .2s}
 .modal-wrap.open{opacity:1;backdrop-filter:blur(6px)}
 .modal-card{width:100%;max-width:580px;max-height:92vh;overflow:auto;padding:1.5rem;transform:scale(.95);transition:transform .2s}
 .modal-wrap.open .modal-card,.modal-wrap.open .zoom-img{transform:scale(1)}
 .zoom-img{max-width:94vw;max-height:90vh;border-radius:10px;background:#fff;transform:scale(.95);transition:transform .2s;cursor:zoom-out}
-#toasts{position:fixed;right:1rem;bottom:1rem;z-index:80;display:flex;flex-direction:column;gap:.5rem;align-items:flex-end}
+#toasts{position:fixed;right:1rem;bottom:4.75rem;z-index:80;display:flex;flex-direction:column;gap:.5rem;align-items:flex-end}
 .toast{padding:.65rem .95rem;border-radius:8px;font-size:.82rem;background:var(--card);border:1px solid var(--bd);border-left:3px solid var(--ac);box-shadow:0 10px 30px rgba(0,0,0,.3);transform:translateY(24px);opacity:0;transition:transform .3s cubic-bezier(.2,.7,.2,1),opacity .3s}
 .toast.err{border-left-color:#EF4444}.toast.show{transform:none;opacity:1}
 .drawer-shade{transition:opacity .25s}
@@ -130,8 +147,9 @@ label.lbl{display:block;font-size:.75rem;font-weight:600;margin:.8rem 0 .3rem;co
     </div>
     <nav id="navList" class="flex-1 overflow-y-auto py-2 pr-3" aria-label="Programs"></nav>
   </aside>
-  <main class="flex-1 min-w-0 px-5 sm:px-10 py-8"><div id="stage" class="max-w-4xl mx-auto"></div></main>
+  <main class="flex-1 min-w-0 px-5 sm:px-10 pt-8 pb-28"><div id="stage" class="max-w-4xl mx-auto"></div></main>
 </div>
+<div id="dock" role="region" aria-label="Quick-launch compiler dock"></div>
 <div id="toasts" aria-live="polite"></div>
 
 <script>
@@ -147,7 +165,7 @@ const TRACKS={
   matlab:{i:2,name:'MATLAB',subtitle:'Engineering Mathematics • MATLAB',list:'Programs',tag:'MAT',file:'matlab_prog',ext:'m',lang:'matlab',noteLabel:'Toolbox / Command Note',notePh:'Requires Symbolic Math Toolbox',noteSplit:/\r?\n/,codeLabel:'MATLAB code',outLabel:'Command Window'}
 };
 let saved='skill_lab';try{const t=localStorage.getItem('vault-track');if(TRACKS[t])saved=t}catch(e){}
-const state={subject:saved,problems:[],solved:new Set(),sel:{skill_lab:null,python:null,matlab:null},solutions:[],session:null,query:'',loadError:null,loaded:false,subFilter:'all'};
+const state={subject:saved,problems:[],solved:new Set(),sel:{skill_lab:null,python:null,matlab:null},solutions:[],tools:[],toolsLoaded:false,toolsError:null,session:null,query:'',loadError:null,loaded:false,subFilter:'all'};
 const T=()=>TRACKS[state.subject];
 const isAdmin=()=>!!state.session;
 const pad=n=>String(n).padStart(2,'0');
@@ -242,7 +260,7 @@ async function showSelected(scroll=true){
   if(state.loadError||!state.loaded){stage.innerHTML='';return}
   if(!p){stage.innerHTML=`<div class="card p-10 text-center reveal"><p class="disp text-lg font-semibold">Nothing here yet</p><p class="mut text-sm mt-1">${isAdmin()?'Use “+ Add Program / Title” in the sidebar to create the first entry.':'Check back soon. New programs are added through the term.'}</p></div>`;return}
   const sp=subs(p);
-  const head=`<div class="reveal" style="--i:0"><div class="flex items-center gap-3 flex-wrap"><span class="num text-sm">${t.tag} ${pad(p.id)}</span><h1 class="disp text-2xl sm:text-3xl font-bold">${esc(p.title)}</h1></div></div>`;
+  const head=`<div class="reveal" style="--i:0"><div class="flex items-center gap-3 flex-wrap"><span class="num text-sm">${t.tag} ${pad(p.id)}</span><h1 class="disp text-2xl sm:text-3xl font-bold">${esc(p.title)}</h1><span data-slot="editprob"></span></div></div>`;
   if(!sp.length){
     stage.innerHTML=head+`<section class="card p-6 mt-6 reveal" style="--i:1"><h2 class="disp font-semibold mb-2">Problem statement</h2><p class="whitespace-pre-line text-sm leading-relaxed mut" style="max-width:75ch">${esc(p.description)||'No description provided.'}</p></section>`
     +outcomeBox(p.expected_outcome,2)+conceptsBox(p,3)
@@ -259,6 +277,7 @@ async function showSelected(scroll=true){
     +`<section id="otherSec" class="subsec" hidden><h2 class="disp text-xl font-semibold mb-4">Other solutions</h2><div data-feed="__other" class="space-y-5"></div></section>`;
     applySubFilter(false);
   }
+  renderAdminBits();
   if(scroll)window.scrollTo({top:0,behavior:'smooth'});
   const err=await loadSolutions();if(state.subject!==sub||state.sel[sub]!==p.id)return;renderSolutions(err);renderNav();
 }
@@ -279,7 +298,7 @@ function solCard(s,i){
   <div class="flex flex-wrap items-center gap-2">
   ${hasOut?`<div class="tabs" role="tablist"><button class="tab on" role="tab" aria-selected="true" data-act="tab" data-tab="code">Code</button><button class="tab" role="tab" aria-selected="false" data-act="tab" data-tab="out">Output<span class="tdot" aria-hidden="true"></span></button></div>`:''}
   ${isAdmin()?'<button class="btn" data-act="edit-sol">Edit</button><button class="btn btn-danger" data-act="del-sol">Delete</button>':''}</div></div>
-  <div class="mt-4 reveal" data-panel="code"><div class="flex flex-wrap justify-end gap-2 mb-3"><button class="btn" data-act="copy"><span class="ico-wrap">${ICON.cp}</span><span class="lbl-t">Copy Code</span></button><button class="btn" data-act="download">${ICON.dl}Download .${t.ext}</button></div>
+  <div class="mt-4 reveal" data-panel="code"><div class="flex flex-wrap justify-end gap-2 mb-3"><button class="btn" data-act="copy"><span class="ico-wrap">${ICON.cp}</span><span class="lbl-t">Copy Code</span></button>${runBtn()}<button class="btn" data-act="download">${ICON.dl}Download .${t.ext}</button></div>
   <div class="codewrap"><pre><code class="language-${t.lang} hljs">${esc(s.code)}</code></pre></div></div>
   ${hasOut?`<div class="mt-4 space-y-4" data-panel="out" hidden>
   ${txt?`<div class="term"><div class="term-bar"><i></i><i></i><i></i><span class="ml-2">${esc(t.outLabel)}</span></div><pre>${esc(s.output_text)}</pre></div>`:''}
@@ -368,7 +387,7 @@ function solutionModal(existing,subPre){
       const {error}=await q;if(error)throw error;
       toast(existing?'Solution updated':'Solution saved');const err=await loadSolutions();renderSolutions(err);renderNav();}});
 }
-const subRow=code=>`<div class="subrow card p-3 mt-3" style="background:var(--bg)"><div class="flex gap-2"><input name="sp_code" class="input mono" style="max-width:6rem" placeholder="1.1" value="${esc(code)}" aria-label="Sub-program code"><input name="sp_title" class="input" placeholder="Sub-program title" aria-label="Sub-program title"><button type="button" class="btn btn-danger" data-act="del-subrow" aria-label="Remove sub-program">✕</button></div><textarea name="sp_statement" rows="2" class="input mt-2" placeholder="Problem statement"></textarea><textarea name="sp_outcome" rows="2" class="input mt-2" placeholder="Expected outcome"></textarea></div>`;
+const subRow=(x={})=>`<div class="subrow card p-3 mt-3" style="background:var(--bg)"><input type="hidden" name="sp_orig" value="${esc(x.orig||'')}"><div class="flex gap-2"><input name="sp_code" class="input mono" style="max-width:6rem" placeholder="1.1" value="${esc(x.code)}" aria-label="Sub-program code"><input name="sp_title" class="input" placeholder="Sub-program title" value="${esc(x.title)}" aria-label="Sub-program title"><button type="button" class="btn btn-danger" data-act="del-subrow" aria-label="Remove sub-program">✕</button></div><textarea name="sp_statement" rows="2" class="input mt-2" placeholder="Problem statement">${esc(x.statement)}</textarea><textarea name="sp_outcome" rows="2" class="input mt-2" placeholder="Expected outcome">${esc(x.expected_outcome)}</textarea></div>`;
 function problemModal(){
   const sub=state.subject,t=T();
   const next=trackProblems().reduce((m,p)=>Math.max(m,p.id),0)+1;
@@ -398,13 +417,132 @@ function loginModal(){
       if(error)throw new Error(error.message==='Invalid login credentials'?'Incorrect email or password.':error.message);toast('Logged in as admin');}});
 }
 
+/* compiler tools (track_tools) */
+const toolsFor=sub=>state.tools.filter(x=>x.subject===sub).sort((a,b)=>((a.sort_order??0)-(b.sort_order??0))||String(a.label).localeCompare(String(b.label)));
+const primaryTool=sub=>{const l=toolsFor(sub).filter(x=>safeUrl(x.url));return l.find(x=>x.is_primary)||l[0]||null};
+const runText=()=>{const p=primaryTool(state.subject);return p?'Copy & Run → '+p.label:'Copy & Run'};
+const runBtn=()=>`<button class="btn btn-run" data-act="copy-run" title="Copy the code, then open the primary compiler"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" stroke-linejoin="round"/></svg><span class="run-t">${esc(runText())}</span></button>`;
+function refreshRunButtons(){document.querySelectorAll('[data-act="copy-run"] .run-t').forEach(el=>el.textContent=runText())}
+async function loadTools(){
+  try{const {data,error}=await sb.from('track_tools').select('*').order('sort_order',{ascending:true});if(error)throw error;state.tools=data||[];state.toolsError=null}
+  catch(e){state.toolsError=errMsg(e)}
+  state.toolsLoaded=true;renderDock();refreshRunButtons();
+}
+function renderDock(){
+  const d=$('#dock');if(!d)return;
+  const list=toolsFor(state.subject).filter(x=>safeUrl(x.url));
+  const gear=isAdmin()?'<button type="button" class="dchip gear" data-act="manage-tools">⚙ Customize Links</button>':'';
+  let mid;
+  if(state.toolsError)mid=`<span class="text-xs mut whitespace-nowrap">Compilers unavailable</span><button type="button" class="dchip" data-act="retry-tools">Retry</button>`;
+  else if(!state.toolsLoaded)mid='<span class="text-xs mut">Loading compilers…</span>';
+  else if(!list.length)mid=`<span class="text-xs mut whitespace-nowrap">${isAdmin()?'No compilers yet. Add one.':'No compilers linked yet'}</span>`;
+  else mid=`<div class="dock-chips">${list.map(x=>`<a class="dchip ${x.is_primary?'primary':''}" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer" title="Open ${esc(x.label)} in a new tab">${x.is_primary?'<span class="dbadge">★ Primary</span>':''}<span>${esc(x.label)}</span></a>`).join('')}</div>`;
+  d.innerHTML=`<div class="dock-in"><span class="dock-title">Quick-Launch · ${esc(T().name)}</span>${mid}${gear}</div>`;
+}
+function copyText(txt){
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(txt);
+  try{const x=document.createElement('textarea');x.value=txt;x.style.cssText='position:fixed;opacity:0';document.body.append(x);x.select();const ok=document.execCommand('copy');x.remove();return ok?Promise.resolve():Promise.reject(new Error('copy failed'))}
+  catch(e){return Promise.reject(e)}
+}
+async function copyRun(s){
+  const tool=primaryTool(state.subject),u=tool?safeUrl(tool.url):'';
+  const done=copyText(s.code||'');
+  if(u)window.open(u,'_blank','noopener,noreferrer');
+  try{await done;toast(tool?`Code copied! Paste it into ${tool.label}`:'Code copied. No compiler link is set for this track yet.')}
+  catch(e){toast('Copy failed. Select the code and copy manually.','err')}
+}
+function toolsModal(){
+  const sub=state.subject,t=T();
+  const nextOrder=()=>toolsFor(sub).reduce((m,x)=>Math.max(m,x.sort_order??0),0)+1;
+  const fields=x=>`<div class="grid gap-2 mt-2" style="grid-template-columns:1fr 5.5rem"><input name="label" class="input" placeholder="Label, e.g. Edge-AI-Pi DevKit Sim" value="${esc(x.label)}" aria-label="Label"><input name="sort_order" type="number" step="1" class="input mono" value="${esc(x.sort_order)}" aria-label="Sort order" title="Sort order"></div>
+  <input name="url" type="url" class="input mono mt-2" placeholder="https://…" value="${esc(x.url)}" aria-label="URL">
+  <label class="flex items-center gap-2 text-xs mt-3 cursor-pointer"><input type="checkbox" name="is_primary" ${x.is_primary?'checked':''} style="accent-color:var(--ac)"> Set as Primary Copy &amp; Run Target</label>`;
+  const el=document.createElement('div');el.className='modal-wrap';
+  el.innerHTML=`<div class="modal-card card" role="dialog" aria-modal="true" aria-label="Manage track compilers" style="max-width:640px">
+  <div class="flex items-start justify-between gap-3"><div><h3 class="disp text-lg font-semibold">Manage compilers · ${esc(t.name)}</h3><p class="text-xs mut mt-1">These links fill the dock and every Copy &amp; Run button on this track. Lower sort order shows first. Without a primary, the first link is used.</p></div><button type="button" class="btn" data-close aria-label="Close">✕</button></div>
+  <div data-tlist></div>
+  <form data-add-tool class="subsec" style="margin-top:1.5rem;padding-top:1rem" novalidate><h4 class="disp font-semibold text-sm">Add a new link</h4><div data-newfields></div><div class="flex justify-end mt-3"><button type="submit" class="btn btn-primary">+ Add link</button></div></form>
+  <p class="err text-sm mt-3" style="color:#EF4444" hidden></p></div>`;
+  document.body.append(el);requestAnimationFrame(()=>el.classList.add('open'));
+  const errEl=el.querySelector('.err'),list=el.querySelector('[data-tlist]'),addForm=el.querySelector('[data-add-tool]'),nf=el.querySelector('[data-newfields]');
+  const drawNew=()=>{nf.innerHTML=fields({sort_order:nextOrder()})};
+  const draw=()=>{const rows=toolsFor(sub);
+    list.innerHTML=rows.length?rows.map(x=>`<form class="trow card p-3 mt-3" style="background:var(--bg)" data-tid="${esc(x.id)}" novalidate>${fields(x)}<div class="flex justify-end gap-2 mt-3"><button type="submit" class="btn btn-primary">Save</button><button type="button" class="btn btn-danger" data-del>Delete</button></div></form>`).join(''):'<p class="text-sm mut mt-3">No compilers yet. Add the first link below.</p>'};
+  draw();drawNew();
+  const onKey=e=>{if(e.key==='Escape')close()};
+  const close=()=>{el.classList.remove('open');document.removeEventListener('keydown',onKey);setTimeout(()=>el.remove(),220)};
+  document.addEventListener('keydown',onKey);el.addEventListener('mousedown',e=>{if(e.target===el)close()});
+  const fail=err=>{errEl.textContent=errMsg(err);errEl.hidden=false};
+  el.addEventListener('submit',async e=>{
+    e.preventDefault();const f=e.target,btn=f.querySelector('[type=submit]'),isNew=f.hasAttribute('data-add-tool'),id=isNew?null:f.dataset.tid;errEl.hidden=true;btn.disabled=true;
+    try{
+      const fd=new FormData(f),label=fd.get('label').trim(),url=fd.get('url').trim(),so=parseInt(fd.get('sort_order'),10),prim=fd.get('is_primary')==='on';
+      if(!label)throw new Error('Label is required.');
+      if(!safeUrl(url))throw new Error('URL must start with http:// or https://');
+      if(!Number.isInteger(so))throw new Error('Sort order must be a whole number.');
+      if(prim){let q=sb.from('track_tools').update({is_primary:false}).eq('subject',sub);if(id)q=q.neq('id',id);const u=await q;if(u.error)throw u.error}
+      const row={label,url,sort_order:so,is_primary:prim};
+      const r=id?await sb.from('track_tools').update(row).eq('id',id).select():await sb.from('track_tools').insert({...row,subject:sub}).select();
+      if(r.error)throw r.error;if(!r.data||!r.data.length)throw new Error('Nothing was saved. Check that your admin account can edit track_tools.');
+      await loadTools();draw();if(isNew)drawNew();toast(isNew?'Link added':'Link saved');
+    }catch(err){fail(err)}finally{btn.disabled=false}
+  });
+  el.addEventListener('click',async e=>{
+    if(e.target.closest('[data-close]'))return close();
+    const b=e.target.closest('[data-del]');if(!b)return;
+    if(!b.classList.contains('confirm')){b.classList.add('confirm');b.textContent='Confirm delete';setTimeout(()=>{if(b.isConnected){b.classList.remove('confirm');b.textContent='Delete'}},3000);return}
+    errEl.hidden=true;b.disabled=true;
+    try{const r=await sb.from('track_tools').delete().eq('id',b.closest('form').dataset.tid).select();if(r.error)throw r.error;
+      if(!r.data||!r.data.length)throw new Error('Nothing was deleted. Check that your admin account can edit track_tools.');
+      await loadTools();draw();drawNew();toast('Link deleted')}
+    catch(err){fail(err);b.disabled=false}
+  });
+  setTimeout(()=>{const f=el.querySelector('input');if(f)f.focus()},60);
+}
+
+/* problem editing */
+function renderAdminBits(){const s=$('[data-slot="editprob"]');if(s)s.innerHTML=isAdmin()?'<button type="button" class="btn" data-act="edit-prob">✎ Edit Problem</button>':''}
+function parseSubs(fd){
+  const codes=fd.getAll('sp_code'),ti=fd.getAll('sp_title'),st=fd.getAll('sp_statement'),oc=fd.getAll('sp_outcome'),og=fd.getAll('sp_orig'),arr=[],moves=[];
+  codes.forEach((c,i)=>{const code=c.trim(),row={code,title:(ti[i]||'').trim(),statement:(st[i]||'').trim(),expected_outcome:(oc[i]||'').trim()};
+    if(!code&&!row.title&&!row.statement&&!row.expected_outcome)return;
+    if(!code)throw new Error('Every sub-program needs a code such as 1.1.');
+    if(arr.some(a=>a.code===code))throw new Error('Duplicate sub-program code '+code+'.');
+    arr.push(row);const o=(og[i]||'').trim();if(o&&o!==code)moves.push([o,code])});
+  return {arr,moves};
+}
+async function relabelSolutions(sub,id,moves){
+  const tmp=k=>`__mv${k}__`;
+  const step=async(from,to)=>{const r=await sb.from('solutions').update({sub_label:to}).eq('subject',sub).eq('problem_id',id).eq('sub_label',from);if(r.error)throw r.error};
+  try{for(let k=0;k<moves.length;k++)await step(moves[k][0],tmp(k));for(let k=0;k<moves.length;k++)await step(tmp(k),moves[k][1])}
+  catch(e){throw new Error('Problem saved, but moving solutions to the new codes failed: '+errMsg(e))}
+}
+function editProblemModal(){
+  const p=current();if(!p)return;
+  const sub=state.subject,id=p.id,t=T(),sp=subs(p),showSubs=t.i===2||sp.length>0;
+  openModal({title:`Edit ${t.tag} ${pad(id)} · ${t.name}`,submitLabel:'Save changes',
+    body:field('title','Title',p.title)+field('description','Problem statement',p.description,{area:true,rows:4})+field('expected_outcome','Expected outcome',p.expected_outcome,{area:true,rows:4})+field('concepts','Concepts (comma separated)',p.concepts,{ph:'Loops, Functions, Plotting'})
+    +(showSubs?`<label class="lbl">Sub-programs</label><p class="text-xs mut">Edit each program, such as 1.1 and 1.2. Renaming a code moves its solutions with it. Removing one keeps its solutions under “Other solutions”.</p><div data-rows>${sp.map(x=>subRow({...x,orig:x.code})).join('')}</div><button type="button" class="btn mt-3" data-act="add-subrow">+ Add sub-program</button>`:''),
+    onSubmit:async fd=>{
+      const title=fd.get('title').trim();if(!title)throw new Error('Title is required.');
+      const payload={title,description:fd.get('description').trim(),expected_outcome:fd.get('expected_outcome').trim(),concepts:fd.get('concepts').trim()};
+      let moves=[];if(showSubs){const r=parseSubs(fd);payload.sub_programs=r.arr;moves=r.moves}
+      const {data,error}=await sb.from('problems').update(payload).eq('subject',sub).eq('id',id).select();
+      if(error)throw error;if(!data||!data.length)throw new Error('Nothing was saved. Check that your admin account can update problems.');
+      const i=state.problems.findIndex(x=>x.subject===sub&&x.id===id);if(i>-1)state.problems[i]={...state.problems[i],...data[0]};
+      if(moves.length)await relabelSolutions(sub,id,moves);
+      if(state.subFilter!=='all'&&!subs(state.problems[i]).some(x=>x.code===state.subFilter))state.subFilter='all';
+      toast('Problem updated');renderNav();await showSelected(false);
+    }});
+}
+
 /* track switch */
 function setTrack(sub,first){
   if(!TRACKS[sub]||(sub===state.subject&&!first))return;
   state.subject=sub;state.query='';state.subFilter='all';$('#search').value='';try{localStorage.setItem('vault-track',sub)}catch(e){}
   $('#track').dataset.i=TRACKS[sub].i;
   document.querySelectorAll('#track button').forEach(b=>{const on=b.dataset.track===sub;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
-  state.solutions=[];renderNav();if(!first)showSelected();
+  state.solutions=[];renderNav();renderDock();refreshRunButtons();if(!first)showSelected();
 }
 
 /* events */
@@ -419,14 +557,18 @@ document.addEventListener('click',async e=>{
   else if(act==='zoom')openLightbox(t.src);
   else if(act==='copy'&&s)copyCode(t,s);
   else if(act==='download'&&s)downloadCode(s);
+  else if(act==='copy-run'&&s)copyRun(s);
+  else if(act==='retry-tools')loadTools();
   else if(!isAdmin())return;
   else if(act==='clear-img'){const f=t.closest('form');f.elements.image_url.value='';f.elements.image.value=''}
   else if(act==='add-sol'&&current())solutionModal(null,t.dataset.sub||'');
-  else if(act==='add-subrow'){const f=t.closest('form'),box=f.querySelector('[data-rows]');box.insertAdjacentHTML('beforeend',subRow((f.elements.id.value||'')+'.'+(box.children.length+1)))}
+  else if(act==='add-subrow'){const f=t.closest('form'),box=f.querySelector('[data-rows]'),pid=f.elements.id?f.elements.id.value:(current()?.id??''),used=new Set([...box.querySelectorAll('[name=sp_code]')].map(i=>i.value.trim()));let n=1;while(used.has(pid+'.'+n))n++;box.insertAdjacentHTML('beforeend',subRow({code:pid+'.'+n}))}
   else if(act==='del-subrow')t.closest('.subrow').remove();
   else if(act==='edit-sol'&&s)solutionModal(s);
   else if(act==='del-sol'&&s)deleteModal(s);
   else if(act==='add-prob'){closeDrawer();problemModal()}
+  else if(act==='manage-tools')toolsModal();
+  else if(act==='edit-prob')editProblemModal();
 });
 $('#search').addEventListener('input',e=>{state.query=e.target.value;renderNav()});
 const openDrawer=()=>{$('#sidebar').classList.add('open');$('#shade').classList.remove('opacity-0','pointer-events-none')};
@@ -438,13 +580,14 @@ $('#authBtn').onclick=async()=>{if(!isAdmin())return loginModal();
 /* auth */
 function applyAuth(){
   $('#adminPill').hidden=!isAdmin();$('#authBtn').textContent=isAdmin()?'Logout':'Admin';
-  renderNav();if($('#solFeed'))renderSolutions(null);
+  renderDock();renderAdminBits();renderNav();if($('#solFeed'))renderSolutions(null);
 }
 sb.auth.onAuthStateChange((_ev,session)=>{state.session=session;setTimeout(applyAuth,0)});
 (async()=>{
   setTrack(state.subject,true);
   try{const {data}=await sb.auth.getSession();state.session=data.session}catch(e){toast('Could not restore session','err')}
   $('#authBtn').textContent=isAdmin()?'Logout':'Admin';$('#adminPill').hidden=!isAdmin();
+  loadTools();
   await loadProblems();
 })();
 </script>
